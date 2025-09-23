@@ -2982,6 +2982,7 @@ version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
     { name = "citeproc-py" },
+    { name = "colorama" },
     { name = "crossref-commons" },
     { name = "dateparser" },
     { name = "docling" },
@@ -3006,6 +3007,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "citeproc-py", specifier = ">=0.6.0" },
+    { name = "colorama", specifier = ">=0.4.6" },
     { name = "crossref-commons", specifier = ">=0.0.7" },
     { name = "dateparser", specifier = ">=1.2.0" },
     { name = "docling", specifier = ">=2.9.2" },

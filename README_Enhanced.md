@@ -367,6 +367,16 @@ echo "GEMINI_API_KEY=your-api-key-here" >> .env
 uv run python tools/quick_chat.py "test question" --gemini
 ```
 
+**🔧 "Google Cloud warnings with Gemini"**
+```bash
+# These warnings are harmless and can be ignored:
+# WARNING: All log messages before absl::InitializeLog() is called are written to STDERR
+# E0000 ... ALTS creds ignored. Not running on GCP...
+
+# This is normal when using Gemini outside Google Cloud Platform
+# The warnings don't affect functionality - Gemini works perfectly!
+```
+
 **🔧 "Duplicate document detected"**
 ```bash
 # Normal behavior - duplicate prevention working

@@ -2,7 +2,12 @@
 Enhanced QA system with source citations and multi-document support.
 """
 
+# Suppress Google/gRPC warnings before any imports
 import os
+os.environ['GRPC_VERBOSITY'] = 'ERROR'
+os.environ['GLOG_minloglevel'] = '2'
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '3'
+
 import time
 from typing import List, Dict, Any
 from pathlib import Path
@@ -208,7 +213,7 @@ CONTENT:
                     "error": "No retriever available"
                 }
             
-            source_docs = retriever.get_relevant_documents(question)
+            source_docs = retriever.invoke(question)
             
             # Format context with real metadata
             context_with_metadata = self._format_context_with_metadata(source_docs)
