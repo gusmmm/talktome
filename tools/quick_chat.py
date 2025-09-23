@@ -58,6 +58,12 @@ Examples:
         help="Use Gemini instead of Ollama (requires GEMINI_API_KEY in .env)"
     )
     
+    parser.add_argument(
+        "--one-shot",
+        action="store_true",
+        help="Exit after first answer (no interactive chat)"
+    )
+    
     args = parser.parse_args()
     
     print(f"🔍 Initial search: '{args.initial_search}'")
@@ -91,7 +97,11 @@ Examples:
         print(f"❌ Error: {result['error']}")
         return
 
-    # Continue with interactive chat
+    # Continue with interactive chat (unless one-shot mode)
+    if args.one_shot:
+        print("\n✅ Answer complete!")
+        return
+    
     print(f"\n💡 Continue the conversation! The context is loaded.")
     print("Type 'quit' to exit, 'clear' to reset memory.")
     

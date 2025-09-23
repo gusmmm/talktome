@@ -15,6 +15,7 @@ from langchain_ollama import ChatOllama
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import PromptTemplate
 from langchain.chains import ConversationalRetrievalChain
+from langchain_core.messages import HumanMessage, AIMessage
 
 from config.settings import config
 from database import DocumentDatabase
@@ -44,14 +45,19 @@ class DocumentQASystem:
         # Create QA chain
         retriever = self.database.get_retriever()
         if retriever:
+            # Create conversational retrieval chain with improved search diversity
             self.qa_chain = ConversationalRetrievalChain.from_llm(
                 llm=self.llm,
-                retriever=retriever,
+                retriever=self.database.get_retriever({
+                    "k": config.DEFAULT_SEARCH_K,  # Use normal number of chunks
+                    "search_type": "mmr",  # Use MMR for diversity
+                }),
                 return_source_documents=True,
                 combine_docs_chain_kwargs={
                     "prompt": self.prompt,
                     "document_variable_name": "context",
                 },
+                verbose=False
             )
         else:
             self.qa_chain = None
@@ -77,29 +83,79 @@ class DocumentQASystem:
         )
     
     def _create_citation_prompt(self) -> PromptTemplate:
-        """Create a prompt that enforces source citations."""
+        """Create a prompt that enforces source citations with real metadata."""
         
         template = """You are a helpful research assistant analyzing academic papers and documents.
 
-Use the following context from research papers to answer the question. You MUST:
+Use the following context from research papers to answer the question. Each chunk contains TITLE, AUTHORS, and SECTION information.
 
-1. Always cite your sources using the format [Title, Authors] for each claim
-2. When referring to specific sections, mention them: [Title, Section: "Section Name"]
-3. If information comes from multiple sources, cite all relevant ones
-4. If you cannot find information in the provided context, say so clearly
-5. Be accurate and precise - do not make claims not supported by the sources
+You MUST cite sources for EVERY factual claim using this EXACT format from the chunk metadata:
+
+[TITLE, AUTHORS, Section: "SECTION"]
+
+RULES:
+1. EVERY factual statement must include a citation in square brackets
+2. Use the EXACT TITLE and AUTHORS from each chunk's metadata
+3. Use the EXACT SECTION from each chunk's metadata
+4. If multiple chunks support a claim, cite ALL relevant sources
+5. Do not make any claims without proper citations from the provided chunks
+6. Never use generic placeholders - always use the real metadata from each chunk
 
 Context from research papers:
 {context}
 
 Question: {question}
 
-Provide a comprehensive answer with proper citations for every claim:"""
+Answer with proper citations using the exact metadata from each chunk:"""
 
         return PromptTemplate(
             input_variables=["context", "question"], 
             template=template
         )
+    
+    def _format_context_with_metadata(self, source_docs: List) -> str:
+        """Format context with actual metadata for each chunk."""
+        context_parts = []
+        
+        for i, doc in enumerate(source_docs, 1):
+            metadata = doc.metadata
+            
+            # Get document info
+            doc_id = metadata.get("document_id", "unknown")
+            doc_info = self.database.get_document_info(doc_id)
+            
+            # Extract real metadata
+            title = doc_info.get("title", "Unknown Title") if doc_info else metadata.get("title", "Unknown Title")
+            authors = doc_info.get("authors", ["Unknown Author"]) if doc_info else metadata.get("authors", ["Unknown Author"])
+            section = metadata.get("section", "")
+            headers = metadata.get("headers", [])
+            
+            # Create section path
+            if headers:
+                section_path = " > ".join(headers)
+            elif section:
+                section_path = section
+            else:
+                section_path = "Document content"
+            
+            # Format authors list
+            authors_str = ", ".join(authors) if isinstance(authors, list) else str(authors)
+            
+            # Create formatted chunk with metadata
+            chunk_text = f"""CHUNK {i}:
+TITLE: {title}
+AUTHORS: {authors_str}
+SECTION: {section_path}
+
+CONTENT:
+{doc.page_content}
+
+---
+"""
+            
+            context_parts.append(chunk_text)
+        
+        return "\n".join(context_parts)
     
     def add_document(self, pdf_path: str, force_reprocess: bool = False) -> bool:
         """Add a document to the database."""
@@ -143,20 +199,37 @@ Provide a comprehensive answer with proper citations for every claim:"""
         start_time = time.time()
         
         try:
-            # Get answer from QA chain
-            result = self.qa_chain.invoke({
-                "question": question,
-                "chat_history": chat_history
-            })
+            # Get relevant documents first using retriever
+            retriever = self.database.get_retriever({"k": config.DEFAULT_SEARCH_K})
+            if not retriever:
+                return {
+                    "answer": "❌ No retriever available. Database may be empty.",
+                    "sources": [],
+                    "error": "No retriever available"
+                }
+            
+            source_docs = retriever.get_relevant_documents(question)
+            
+            # Format context with real metadata
+            context_with_metadata = self._format_context_with_metadata(source_docs)
+            
+            # Create the prompt with our formatted context
+            prompt_text = self.prompt.format(
+                context=context_with_metadata,
+                question=question
+            )
+            
+            # Get answer directly from LLM with our custom formatted prompt
+            response = self.llm.invoke(prompt_text)
+            answer = response.content if hasattr(response, 'content') else str(response)
             
             response_time = time.time() - start_time
             
             # Process and enrich source documents
-            source_docs = result.get("source_documents", [])
             enriched_sources = self._enrich_sources(source_docs)
             
             return {
-                "answer": result["answer"],
+                "answer": answer,
                 "sources": enriched_sources if return_sources else [],
                 "response_time": response_time,
                 "question": question,

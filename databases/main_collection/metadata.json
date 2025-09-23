@@ -157,5 +157,36 @@
     ],
     "process_time": 59.25341081619263,
     "convert_time": 0.0462491512298584
+  },
+  "doc_9bad3e9d590e": {
+    "document_id": "doc_9bad3e9d590e",
+    "source_file": "documents/pdfs/Update in the management of critically ill burned patients.pdf",
+    "title": "Update in the management of critically ill burned patients",
+    "authors": [
+      "J.A. Lorente",
+      "R. Amaya-Villar"
+    ],
+    "file_size": 242412,
+    "total_chunks": 15,
+    "added_date": "2025-09-23T13:16:38.098392",
+    "vector_ids": [
+      "bcba1eb4-c4a9-4bcb-8128-c82fad9047ed",
+      "76d35e8c-4e4a-4c9a-951a-f53b725f421f",
+      "4a092520-096e-432c-b9bd-c17871902c0f",
+      "978dd532-e40f-448e-9c03-3559c2b78fc3",
+      "1bce33d3-692d-481b-bb64-179eaeabdff5",
+      "f321f0b7-0ead-4352-aa2e-3d40ed282be4",
+      "b833b0c2-937b-4e3c-8674-a6b887f32511",
+      "69c1310d-789e-42a8-98ae-647167bb104f",
+      "59d001ef-71bc-4bc3-bded-581fa0a02978",
+      "8036076b-45cd-416d-8b7b-8e7cf2477839",
+      "637c4e65-d493-4337-874b-0f32dea35010",
+      "208210e1-968d-457c-8ede-b144b1034a33",
+      "b32e49d6-5069-4bcf-8fd1-602f5c3b994e",
+      "ed054543-0a78-40cc-88cf-936d9b7b3e87",
+      "0a093c98-a4f5-49ff-a8af-fff0f0e79cbe"
+    ],
+    "process_time": 6.1458351612091064,
+    "convert_time": 0.0083465576171875
   }
 }
