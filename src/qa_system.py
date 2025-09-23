@@ -32,7 +32,7 @@ class DocumentQASystem:
         llm_model = llm_model or config.DEFAULT_LLM_MODEL
         
         if use_gemini:
-            print(f"🤖 Initializing Gemini model: gemini-2.0-flash-exp")
+            print(f"🤖 Initializing Gemini model: gemini-2.5-flash")
             self._init_gemini_llm()
         else:
             print(f"🤖 Initializing Ollama model: {llm_model}")
@@ -71,7 +71,7 @@ class DocumentQASystem:
             raise ValueError("GEMINI_API_KEY environment variable is required for Gemini")
         
         self.llm = ChatGoogleGenerativeAI(
-            model="gemini-2.0-flash-exp",
+            model="gemini-2.5-flash",
             temperature=config.LLM_TEMPERATURE,
             google_api_key=api_key
         )
