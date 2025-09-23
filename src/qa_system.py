@@ -17,7 +17,8 @@ from langchain_core.prompts import PromptTemplate
 from langchain.chains import ConversationalRetrievalChain
 
 from config.settings import config
-from src.database import DocumentDatabase
+from database import DocumentDatabase
+from document_loader import SemanticDocumentLoader
 
 
 class DocumentQASystem:

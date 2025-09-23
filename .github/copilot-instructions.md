@@ -18,6 +18,7 @@ Designed specifically for scientific papers with professional-grade metadata ext
 - **Reference Validation**: DOI validation, duplicate detection, citation completeness scoring
 - **Smart Caching**: Request caching and rate limiting for Crossref API
 - **Confidence Scoring**: Metadata quality assessment for reliability
+- **Dual LLM Support**: Local Ollama OR cloud Gemini (5-10x faster responses)
 
 ## Core Modules
 - `src/doi_extractor.py` - Multi-method DOI extraction from documents
@@ -73,6 +74,20 @@ results = db.search_with_metadata_filter(
 stats = db.get_enhanced_stats()
 ```
 
+## LLM Usage (Ollama vs Gemini)
+```bash
+# Local Ollama (privacy, slower)
+uv run python tools/quick_chat.py "question"
+uv run python examples/main_enhanced.py document.pdf --model llama3.2
+
+# Cloud Gemini (fast, 5-10x speedup)
+uv run python tools/quick_chat.py "question" --gemini
+uv run python examples/main_enhanced.py document.pdf --gemini
+uv run python examples/main_enhanced.py --query --gemini
+
+# Requirements for Gemini: GEMINI_API_KEY in .env file
+```
+
 ## Dependencies Added
 - crossref-commons>=0.0.7 (Crossref API)
 - pdfplumber>=0.10.0 (PDF text extraction)  
@@ -82,6 +97,8 @@ stats = db.get_enhanced_stats()
 - dateparser>=1.2.0 (Date parsing)
 - pybtex>=0.24.0 (BibTeX processing)
 - citeproc-py>=0.6.0 (Citation formatting)
+- langchain-google-genai>=2.0.4 (Gemini LLM support)
+- python-dotenv>=1.0.0 (Environment variable management)
 
 ## Phase 2.1 & 2.2 Complete Features
 - ✅ DOI Extraction (pypdf, pdfplumber, regex patterns)

@@ -1,9 +1,32 @@
 # TalkToMe - Quick Reference Card
 
-## 🚀 **Most Common Commands**
+## 🚀 **Most Common Com## 😨 **Quick Troubleshooting**
+
+| Problem | Solution |
+|---------|---------|
+| "No documents" | `uv run python tools/manage_db.py add "file.pdf"` |
+| "Ollama error" | `ollama serve` then `ollama pull llama3.2` |
+| "Gemini API error" | Add `GEMINI_API_KEY=your-key` to `.env` file |
+| "Permission denied" | `chmod +x tools/*.py` |
+| "Duplicate detected" | Add `--force` flag or it's working correctly |
+| "Slow responses" | Use `--gemini` flag for 5-10x speed boost! |
+## 📈 **System Status Check**
 
 ```bash
-# 1. ADD DOCUMENTS TO DATABASE
+# Check your database
+uv run python tools/manage_db.py stats
+
+# Test Ollama
+ollama list
+ollama run llama3.2 "test"
+
+# Test Gemini (if configured)
+uv run python tools/quick_chat.py "test" --gemini
+
+# Check files
+ls documents/pdfs/
+ls databases/
+```DD DOCUMENTS TO DATABASE
 uv run python tools/manage_db.py add "./documents/pdfs/paper.pdf"
 
 # 2. CHAT WITH YOUR DOCUMENTS  

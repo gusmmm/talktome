@@ -15,7 +15,7 @@ from langchain_community.vectorstores import FAISS
 from langchain_core.documents import Document as LCDocument
 
 from config.settings import config
-from src.document_loader import SemanticDocumentLoader
+from document_loader import SemanticDocumentLoader
 
 
 class DocumentDatabase:

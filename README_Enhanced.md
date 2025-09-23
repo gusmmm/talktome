@@ -79,7 +79,9 @@ talktome/
 ### **Prerequisites**
 - Python 3.8+ installed
 - [uv](https://docs.astral.sh/uv/) package manager
-- [Ollama](https://ollama.ai/) with at least one model (e.g., `ollama pull llama3.2`)
+- **Choose your LLM:**
+  - **Option A (Local):** [Ollama](https://ollama.ai/) with at least one model (e.g., `ollama pull llama3.2`)
+  - **Option B (Cloud):** [Gemini API key](https://ai.google.dev/) (much faster responses!)
 
 ### **Installation**
 ```bash
@@ -97,6 +99,9 @@ uv run python main_enhanced.py "./documents/pdfs/your-research-paper.pdf"
 
 # 2. Start asking questions immediately!
 ❓ Ask a question: What are the main findings in this paper?
+
+# 3. For faster responses, use Gemini instead of Ollama:
+uv run python main_enhanced.py "./documents/pdfs/your-research-paper.pdf" --gemini
 ```
 
 ### **Add More Documents**
@@ -140,10 +145,15 @@ uv run python tools/quick_chat.py "burn mortality prediction models"
 # 💬 Full Interactive Chat - Complete conversational interface
 uv run python tools/search_chat.py
 
+# ⚡ Use Gemini for faster responses (5-10x speedup!)
+uv run python tools/quick_chat.py "question" --gemini
+uv run python tools/search_chat.py --gemini
+
 # Options for both:
 # --search-results 10    # Use more context (default: 5)
-# --model llama3.1       # Different Ollama model
+# --model llama3.1       # Different Ollama model (ignored with --gemini)
 # --database my_db       # Custom database name
+# --gemini               # Use Gemini instead of Ollama
 ```
 
 ### **🗄️ Database Management**
@@ -226,6 +236,8 @@ uv run python tools/search_chat.py --search-results 10
 ## ⚙️ **Configuration & Customization**
 
 ### **LLM Models**
+
+#### **Ollama (Local)**
 ```bash
 # List available Ollama models
 ollama list
@@ -240,6 +252,19 @@ uv run python tools/quick_chat.py "question" --model mistral
 # - llama3.1 - More capable, slower
 # - codellama - Better for technical/scientific content
 # - mistral - Fast and efficient
+```
+
+#### **Gemini (Cloud) - FAST! ⚡**
+```bash
+# Add GEMINI_API_KEY to your .env file first
+echo "GEMINI_API_KEY=your-api-key-here" >> .env
+
+# Use Gemini for much faster responses
+uv run python tools/quick_chat.py "question" --gemini
+uv run python main_enhanced.py document.pdf --gemini
+uv run python examples/main_enhanced.py --query --gemini
+
+# Speed comparison: Gemini is typically 5-10x faster than local Ollama!
 ```
 
 ### **Database Management**
@@ -330,6 +355,18 @@ ollama pull llama3.2
 ollama run llama3.2 "Hello"
 ```
 
+**🔧 "Gemini API error" or slow responses**
+```bash
+# Add your Gemini API key to .env file
+echo "GEMINI_API_KEY=your-api-key-here" >> .env
+
+# Get API key from: https://ai.google.dev/
+# Gemini is typically 5-10x faster than local Ollama!
+
+# Test Gemini
+uv run python tools/quick_chat.py "test question" --gemini
+```
+
 **🔧 "Duplicate document detected"**
 ```bash
 # Normal behavior - duplicate prevention working
@@ -406,6 +443,7 @@ class CustomDocumentLoader(SemanticDocumentLoader):
   - [LangChain](https://github.com/langchain-ai/langchain) - AI framework
   - [FAISS](https://github.com/facebookresearch/faiss) - Vector database
   - [Ollama](https://ollama.ai/) - Local LLM inference
+  - [Google Gemini](https://ai.google.dev/) - Cloud LLM API (fast!)
 
 ---
 

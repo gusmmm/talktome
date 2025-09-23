@@ -9,6 +9,8 @@ from pathlib import Path
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+# Add root to path for config
+sys.path.insert(0, str(Path(__file__).parent.parent))
 # Add tools to path for SearchBasedChatbot
 sys.path.insert(0, str(Path(__file__).parent))
 
@@ -68,24 +70,32 @@ Examples:
         use_gemini=args.gemini
     )
     
+    
     # Perform initial search and chat
     print(f"\n🤖 Processing initial search...")
-    result = chatbot.chat(args.initial_search, args.results)
+    print("🔍 Searching for relevant context...")
+    print("🤖 Generating response...")
     
-    if result['success']:
-        print(f"\n🔍 Found context from {result['context_chunks']} document chunks")
+    result = qa_system.ask_question(args.initial_search)
+    
+    if not result.get('error'):
+        sources = result.get('sources', [])
+        answer = result.get('answer', 'No answer available')
+        print(f"\n🔍 Found context from {len(sources)} document chunks")
         print("="*80)
         print(f"Initial Question: {args.initial_search}")
         print("="*80)
-        print(result['answer'])
+        print(answer)
         print("="*80)
     else:
-        print(f"❌ Error: {result['answer']}")
+        print(f"❌ Error: {result['error']}")
         return
-    
+
     # Continue with interactive chat
     print(f"\n💡 Continue the conversation! The context is loaded.")
     print("Type 'quit' to exit, 'clear' to reset memory.")
+    
+    chat_history = []
     
     while True:
         try:
@@ -99,25 +109,28 @@ Examples:
                 break
             
             if question.lower() == 'clear':
-                chatbot.conversation_history = []
+                chat_history = []
                 print("🗑️  Memory cleared!")
                 continue
-            
+
             # Process follow-up
-            result = chatbot.chat(question, args.results)
+            result = qa_system.ask_question(question, chat_history=chat_history)
             
-            if result['success']:
-                print(f"\n🤖 Assistant (using {result['context_chunks']} chunks):")
+            if not result.get('error'):
+                sources = result.get('sources', [])
+                answer = result.get('answer', 'No answer available')
+                print(f"\n🤖 Assistant (using {len(sources)} chunks):")
                 print("-"*60)
-                print(result['answer'])
+                print(answer)
                 print("-"*60)
+                
+                # Add to chat history
+                chat_history.append({"question": question, "answer": answer})
             else:
-                print(f"❌ Error: {result['answer']}")
+                print(f"❌ Error: {result['error']}")
         
         except KeyboardInterrupt:
             print("\n👋 Goodbye!")
             break
-
-
 if __name__ == "__main__":
     main()

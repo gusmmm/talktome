@@ -19,8 +19,8 @@ from docling.datamodel.accelerator_options import AcceleratorDevice, Accelerator
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 
 from config.settings import config
-from .doi_extractor import DOIExtractor, EnhancedDocumentMetadata
-from .crossref_client import CrossrefClient
+from doi_extractor import DOIExtractor, EnhancedDocumentMetadata
+from crossref_client import CrossrefClient
 
 # Configure logging
 logger = logging.getLogger(__name__)

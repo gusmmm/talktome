@@ -8,7 +8,7 @@ import sys
 import argparse
 import os
 from pathlib import Path
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 
 # Load environment variables
 from dotenv import load_dotenv
@@ -16,22 +16,14 @@ load_dotenv()
 
 # Add src to path
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+# Add root to path for config
+sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from langchain_ollama import ChatOllama
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import PromptTemplate
-
-import sys
-import argparse
-from pathlib import Path
-from typing import List, Dict, Any
-
-# Add src to path
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
-from langchain_ollama import ChatOllama
-from langchain_core.prompts import PromptTemplate
 from langchain_core.messages import HumanMessage, AIMessage
+
 from database import DocumentDatabase
 from config.settings import config
 
@@ -58,7 +50,7 @@ class SearchBasedChatbot:
         self.prompt_template = self._create_context_prompt()
         
         # Chat memory
-        self.conversation_history: List[Dict[str, str]] = []
+        self.conversation_history: List[Dict[str, Any]] = []
     
     def _init_ollama_llm(self, llm_model: str):
         """Initialize Ollama LLM."""
@@ -231,6 +223,12 @@ Examples:
         help="Number of search results to use as context (default: 5)"
     )
     
+    parser.add_argument(
+        "--gemini",
+        action="store_true",
+        help="Use Gemini (cloud) instead of Ollama (local)"
+    )
+    
     args = parser.parse_args()
     
     print("🚀 Initializing Search-Based Chatbot...")
@@ -239,7 +237,8 @@ Examples:
     try:
         chatbot = SearchBasedChatbot(
             database_name=args.database,
-            llm_model=args.model
+            llm_model=args.model,
+            use_gemini=args.gemini
         )
     except Exception as e:
         print(f"❌ Error initializing chatbot: {e}")
