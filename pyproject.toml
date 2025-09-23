@@ -26,4 +26,5 @@ dependencies = [
     # Bibliography and citation management
     "pybtex>=0.24.0",
     "citeproc-py>=0.6.0",
+    "sentence-transformers>=5.1.1",
 ]

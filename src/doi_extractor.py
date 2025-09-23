@@ -72,6 +72,9 @@ class DOIExtractor:
         
         # DOI in URL format
         re.compile(r'(?:https?:\/\/)?(?:dx\.)?doi\.org\/10\.\d{4,}(?:\.\d+)?\/[^\s\]\)]+', re.IGNORECASE),
+
+        # Tolerate optional whitespace immediately after the slash (common in PDFs/MD)
+        re.compile(r'10\.\d{4,}(?:\.\d+)?\/\s*[^\s\]\)]+', re.IGNORECASE),
         
         # DOI with various prefixes
         re.compile(r'(?:DOI|doi|Doi)[\s:]*10\.\d{4,}(?:\.\d+)?\/[^\s\]\)]+', re.IGNORECASE),
@@ -180,44 +183,63 @@ class DOIExtractor:
         """
         if not text:
             return None
-        
+
+        # Normalize text: remove zero-width chars/soft hyphens and collapse spaces around slash in DOI-like sequences
+        # This helps match cases like "10.3390/ jcm12093188" seen in some converted PDFs/Markdown
+        normalized = text
+        try:
+            # Remove zero-width spaces and soft hyphens
+            normalized = re.sub('[\u200B\u200C\u200D\u2060\u00AD]', '', normalized)
+            # Collapse whitespace around the slash following a DOI registrant
+            normalized = re.sub(r'(10\.[\d]{4,}(?:\.[\d]+)?)[\t\r\f\v ]*\/[\t\r\f\v ]*', r'\1/', normalized)
+        except Exception:
+            # If normalization fails for any reason, fall back to original text
+            normalized = text
+
         # Try each pattern in order of preference
         for pattern in self.DOI_PATTERNS:
-            matches = pattern.findall(text)
-            
+            matches = pattern.findall(normalized)
+
             for match in matches:
                 # Clean up the match
                 doi = self._clean_doi(match)
-                
+
                 # Validate the cleaned DOI
                 if self.validate_doi_format(doi):
                     self.extraction_stats['successful_extractions'] += 1
                     return doi
-        
+
         return None
+
     
     def _clean_doi(self, raw_doi: str) -> str:
         """
         Clean and normalize a raw DOI string.
-        
+
         Args:
             raw_doi: Raw DOI string from regex match
-            
+
         Returns:
             Cleaned DOI string
         """
         # Remove common prefixes
         doi = re.sub(r'^(?:DOI|doi|Doi)[\s:]*', '', raw_doi, flags=re.IGNORECASE)
-        
+
         # Remove URL prefixes
         doi = re.sub(r'^(?:https?:\/\/)?(?:dx\.)?doi\.org\/', '', doi, flags=re.IGNORECASE)
-        
+
+        # Remove any internal whitespace introduced by PDF/Markdown conversion
+        doi = re.sub(r'\s+', '', doi)
+
+        # Remove soft hyphens and zero-width spaces inside the DOI
+        doi = re.sub('[\u200B\u200C\u200D\u2060\u00AD]', '', doi)
+
         # Remove trailing punctuation that's not part of DOI
         doi = re.sub(r'[.,;:]+$', '', doi)
-        
+
         # Remove trailing whitespace
         doi = doi.strip()
-        
+
         return doi
     
     def validate_doi_format(self, doi: str) -> bool:

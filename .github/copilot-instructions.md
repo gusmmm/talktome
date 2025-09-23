@@ -6,7 +6,8 @@ Designed specifically for scientific papers with professional-grade metadata ext
 ## technical details
 - **Language**: Python
 - IMPORTANT RULE: always use `uv` to manage dependencies and run scripts
-- **Phase 2.1 Complete**: DOI extraction, Crossref API integration, and Zotero-style bibliography management
+- **Phase 2.1 Complete**: DOI extraction, Crossref API integration, Zotero-style bibliography management, and enhanced database schema
+- **Phase 2.2 Complete**: Database schema updates with academic metadata indexing
 
 ## Key Features Implemented
 - **DOI Extraction**: Automatic detection from PDFs and text using multiple methods (pypdf, pdfplumber, regex)
@@ -22,7 +23,8 @@ Designed specifically for scientific papers with professional-grade metadata ext
 - `src/doi_extractor.py` - Multi-method DOI extraction from documents
 - `src/crossref_client.py` - Crossref API integration with caching and rate limiting  
 - `src/bibliography_manager.py` - Complete bibliography management with export capabilities
-- `src/enhanced_processor.py` - Integration layer connecting all components
+- `src/metadata_schema.py` - Comprehensive academic metadata schema with indexing
+- `src/metadata_enhanced_database.py` - Enhanced database with backward compatibility
 - `src/document_loader.py` - Enhanced document processing with DOI integration
 - `src/database.py` - Multi-document FAISS database manager
 - `src/qa_system.py` - QA system with enhanced academic citations
@@ -38,27 +40,37 @@ Designed specifically for scientific papers with professional-grade metadata ext
 - **Test files**: test_doi_extraction.py, test_doi_simple.py, demo_doi_pipeline.py, test_bibliography.py, test_complete_integration.py
 - after implementing new features, update the copilot-instructions.md file with the new instructions and the relevant files like the TECHNICAL_DOCS.md file and the TODO_Phase2.md file
 
-## DOI & Bibliography Integration Usage
+## Enhanced Database Usage
 ```python
-# Enable DOI extraction and bibliography management
-from src.enhanced_processor import EnhancedDocumentProcessor
+# Enable enhanced database with academic metadata
+from src.metadata_enhanced_database import MetadataEnhancedDatabase
 
-processor = EnhancedDocumentProcessor(
-    database=document_db,
-    crossref_email="user@example.com",  # For polite API usage
+db = MetadataEnhancedDatabase(
+    database_name="my_collection",
+    crossref_email="user@example.com",  # For DOI extraction
     enable_doi_extraction=True
 )
 
-# Process document with complete integration
-result = processor.process_document("paper.pdf")
+# Add documents with automatic metadata extraction
+db.add_document("paper.pdf")
 
-# Export bibliography in various formats
-bibtex = processor.export_bibliography("bibtex")
-ris = processor.export_bibliography("ris") 
-json_export = processor.export_bibliography("json")  # LLM-ready
+# Advanced metadata searches
+results = db.search_by_metadata(
+    journal="Nature Medicine",
+    year_range=(2020, 2024),
+    keywords=["machine learning"],
+    min_quality=MetadataQuality.GOOD
+)
 
-# Get LLM context with source mapping
-context = processor.get_enhanced_database_context()
+# Combined semantic + metadata filtering
+results = db.search_with_metadata_filter(
+    query="patient mortality prediction", 
+    k=10,
+    metadata_filters={"year": 2023}
+)
+
+# Get comprehensive statistics
+stats = db.get_enhanced_stats()
 ```
 
 ## Dependencies Added
@@ -71,7 +83,7 @@ context = processor.get_enhanced_database_context()
 - pybtex>=0.24.0 (BibTeX processing)
 - citeproc-py>=0.6.0 (Citation formatting)
 
-## Phase 2.1 Complete Features
+## Phase 2.1 & 2.2 Complete Features
 - ✅ DOI Extraction (pypdf, pdfplumber, regex patterns)
 - ✅ Crossref API Integration (rate limiting, caching)
 - ✅ BibTeX/RIS/EndNote Export
@@ -79,6 +91,9 @@ context = processor.get_enhanced_database_context()
 - ✅ Reference Validation (DOI validation, duplicate detection)
 - ✅ LLM-RAG Integration (JSON structures, source mapping)
 - ✅ Quality Assessment (confidence scoring, completeness)
+- ✅ Enhanced Database Schema (academic metadata, indexing)
+- ✅ Metadata Migration (backward compatibility, zero data loss)
+- ✅ Advanced Search (semantic + metadata filtering)
 
 ## Next Phase
 Phase 2B: Web Frontend Development (React + FastAPI) - See TODO_Phase2.md
