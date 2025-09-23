@@ -165,7 +165,7 @@ Examples:
     print_status("🔍 Searching knowledge base...", "processing")
     print_status("🤖 Generating intelligent response...", "processing")
     
-    result = qa_system.ask_question(args.initial_search)
+    result = qa_system.ask_question(args.initial_search, k=args.results)
     
     if not result.get('error'):
         sources = result.get('sources', [])
@@ -214,7 +214,7 @@ Examples:
 
             # Process follow-up
             print_status("🤖 Thinking...", "processing")
-            result = qa_system.ask_question(question, chat_history=chat_history)
+            result = qa_system.ask_question(question, chat_history=chat_history, k=args.results)
             
             if not result.get('error'):
                 sources = result.get('sources', [])

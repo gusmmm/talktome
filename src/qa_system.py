@@ -187,7 +187,8 @@ CONTENT:
         self, 
         question: str, 
         chat_history: List = None,
-        return_sources: bool = True
+        return_sources: bool = True,
+        k: int = None
     ) -> Dict[str, Any]:
         """Ask a question and get an answer with sources."""
         
@@ -199,13 +200,14 @@ CONTENT:
             }
         
         chat_history = chat_history or []
+        k = k or config.DEFAULT_SEARCH_K
         
         print(f"🔄 Processing question: {question}")
         start_time = time.time()
         
         try:
-            # Get relevant documents first using retriever
-            retriever = self.database.get_retriever({"k": config.DEFAULT_SEARCH_K})
+            # Get relevant documents first using retriever with specified k
+            retriever = self.database.get_retriever({"k": k})
             if not retriever:
                 return {
                     "answer": "❌ No retriever available. Database may be empty.",
