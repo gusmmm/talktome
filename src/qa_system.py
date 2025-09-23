@@ -2,11 +2,17 @@
 Enhanced QA system with source citations and multi-document support.
 """
 
+import os
 import time
 from typing import List, Dict, Any
 from pathlib import Path
 
+# Load environment variables
+from dotenv import load_dotenv
+load_dotenv()
+
 from langchain_ollama import ChatOllama
+from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import PromptTemplate
 from langchain.chains import ConversationalRetrievalChain
 
@@ -17,17 +23,19 @@ from src.database import DocumentDatabase
 class DocumentQASystem:
     """Enhanced QA system with source citations."""
     
-    def __init__(self, database_name: str = None, llm_model: str = None):
+    def __init__(self, database_name: str = None, llm_model: str = None, use_gemini: bool = False):
         self.database = DocumentDatabase(database_name)
         
-        # Initialize LLM
+        # Initialize LLM based on provider
+        self.use_gemini = use_gemini
         llm_model = llm_model or config.DEFAULT_LLM_MODEL
-        print(f"🤖 Initializing language model: {llm_model}")
         
-        self.llm = ChatOllama(
-            model=llm_model,
-            temperature=config.LLM_TEMPERATURE,
-        )
+        if use_gemini:
+            print(f"🤖 Initializing Gemini model: gemini-2.0-flash-exp")
+            self._init_gemini_llm()
+        else:
+            print(f"🤖 Initializing Ollama model: {llm_model}")
+            self._init_ollama_llm(llm_model)
         
         # Create enhanced prompt with source citations
         self.prompt = self._create_citation_prompt()
@@ -47,6 +55,25 @@ class DocumentQASystem:
         else:
             self.qa_chain = None
             print("⚠️  No documents in database - add documents first")
+    
+    def _init_ollama_llm(self, llm_model: str):
+        """Initialize Ollama LLM."""
+        self.llm = ChatOllama(
+            model=llm_model,
+            temperature=config.LLM_TEMPERATURE,
+        )
+    
+    def _init_gemini_llm(self):
+        """Initialize Gemini LLM."""
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY environment variable is required for Gemini")
+        
+        self.llm = ChatGoogleGenerativeAI(
+            model="gemini-2.0-flash-exp",
+            temperature=config.LLM_TEMPERATURE,
+            google_api_key=api_key
+        )
     
     def _create_citation_prompt(self) -> PromptTemplate:
         """Create a prompt that enforces source citations."""

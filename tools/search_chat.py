@@ -6,6 +6,23 @@ Combines search functionality with chat memory.
 
 import sys
 import argparse
+import os
+from pathlib import Path
+from typing import List, Dict, Optional
+
+# Load environment variables
+from dotenv import load_dotenv
+load_dotenv()
+
+# Add src to path
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from langchain_ollama import ChatOllama
+from langchain_google_genai import ChatGoogleGenerativeAI
+from langchain_core.prompts import PromptTemplate
+
+import sys
+import argparse
 from pathlib import Path
 from typing import List, Dict, Any
 
@@ -22,24 +39,45 @@ from config.settings import config
 class SearchBasedChatbot:
     """Chatbot that uses search results as context with conversation memory."""
     
-    def __init__(self, database_name: str = None, llm_model: str = None):
+    def __init__(self, database_name: Optional[str] = None, llm_model: Optional[str] = None, use_gemini: bool = False):
         # Initialize database
         self.database = DocumentDatabase(database_name)
         
         # Initialize LLM
+        self.use_gemini = use_gemini
         llm_model = llm_model or config.DEFAULT_LLM_MODEL
-        print(f"🤖 Initializing language model: {llm_model}")
         
-        self.llm = ChatOllama(
-            model=llm_model,
-            temperature=config.LLM_TEMPERATURE,
-        )
+        if use_gemini:
+            print(f"🤖 Initializing Gemini model: gemini-2.0-flash-exp")
+            self._init_gemini_llm()
+        else:
+            print(f"🤖 Initializing Ollama model: {llm_model}")
+            self._init_ollama_llm(llm_model)
         
         # Create context-aware prompt
         self.prompt_template = self._create_context_prompt()
         
         # Chat memory
         self.conversation_history: List[Dict[str, str]] = []
+    
+    def _init_ollama_llm(self, llm_model: str):
+        """Initialize Ollama LLM."""
+        self.llm = ChatOllama(
+            model=llm_model,
+            temperature=config.LLM_TEMPERATURE,
+        )
+    
+    def _init_gemini_llm(self):
+        """Initialize Gemini LLM."""
+        api_key = os.getenv("GEMINI_API_KEY")
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY environment variable is required for Gemini")
+        
+        self.llm = ChatGoogleGenerativeAI(
+            model="gemini-2.0-flash-exp",
+            temperature=config.LLM_TEMPERATURE,
+            google_api_key=api_key
+        )
         
     def _create_context_prompt(self) -> PromptTemplate:
         """Create prompt template that uses search context."""

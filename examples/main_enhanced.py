@@ -20,12 +20,13 @@ def main():
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Examples:
-  %(prog)s document.pdf                    # Add document and start QA
-  %(prog)s document.pdf --add-only         # Just add document to database
-  %(prog)s --query                         # Query existing database
-  %(prog)s --list                          # List documents in database
-  %(prog)s --stats                         # Show database statistics
-        """
+  main_enhanced.py document.pdf                    # Add document and start QA
+  main_enhanced.py document.pdf --add-only         # Just add document to database
+  main_enhanced.py document.pdf --gemini           # Use Gemini instead of Ollama
+  main_enhanced.py --query                         # Query existing database
+  main_enhanced.py --query --gemini                # Query with Gemini
+  main_enhanced.py --list                          # List documents in database
+  main_enhanced.py --stats                         # Show database statistics"""
     )
     
     parser.add_argument(
@@ -76,13 +77,20 @@ Examples:
         help="LLM model to use (default: llama3.2)"
     )
     
+    parser.add_argument(
+        "--gemini", 
+        action="store_true",
+        help="Use Gemini instead of Ollama (requires GEMINI_API_KEY in .env)"
+    )
+    
     args = parser.parse_args()
     
     # Initialize QA system
     print("🚀 Initializing Enhanced TalkToMe System...")
     qa_system = DocumentQASystem(
         database_name=args.database,
-        llm_model=args.model
+        llm_model=args.model,
+        use_gemini=args.gemini
     )
     
     # Handle different modes

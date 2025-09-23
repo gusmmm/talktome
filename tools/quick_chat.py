@@ -45,23 +45,28 @@ Examples:
     )
     
     parser.add_argument(
-        "--model", 
-        help="LLM model to use"
+        "--model",
+        default=None,
+        help="LLM model to use (default: llama3.2)"
+    )
+    
+    parser.add_argument(
+        "--gemini",
+        action="store_true",
+        help="Use Gemini instead of Ollama (requires GEMINI_API_KEY in .env)"
     )
     
     args = parser.parse_args()
     
     print(f"🔍 Initial search: '{args.initial_search}'")
-    print("🚀 Initializing chatbot...")
     
-    try:
-        chatbot = SearchBasedChatbot(
-            database_name=args.database,
-            llm_model=args.model
-        )
-    except Exception as e:
-        print(f"❌ Error: {e}")
-        return
+    # Initialize QA system
+    print("🚀 Initializing chatbot...")
+    qa_system = DocumentQASystem(
+        database_name=args.database,
+        llm_model=args.model,
+        use_gemini=args.gemini
+    )
     
     # Perform initial search and chat
     print(f"\n🤖 Processing initial search...")
