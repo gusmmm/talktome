@@ -1,5 +1,5 @@
 """
-Enhanced document loader with semantic chunking and rich metadata.
+Enhanced document loader with semantic chunking, rich metadata, and DOI extraction.
 """
 
 from typing import Iterator, List, Dict, Any, Optional
@@ -7,6 +7,7 @@ import time
 import hashlib
 from pathlib import Path
 from dataclasses import dataclass
+import logging
 
 from langchain_core.documents import Document as LCDocument
 from langchain_core.document_loaders import BaseLoader
@@ -18,11 +19,16 @@ from docling.datamodel.accelerator_options import AcceleratorDevice, Accelerator
 from docling.datamodel.pipeline_options import PdfPipelineOptions
 
 from config.settings import config
+from .doi_extractor import DOIExtractor, EnhancedDocumentMetadata
+from .crossref_client import CrossrefClient
+
+# Configure logging
+logger = logging.getLogger(__name__)
 
 
 @dataclass
 class DocumentMetadata:
-    """Rich metadata for documents."""
+    """Rich metadata for documents (backward compatibility)."""
     source_file: str
     document_id: str
     title: str
@@ -38,20 +44,32 @@ class DocumentMetadata:
 
 
 class SemanticDocumentLoader(BaseLoader):
-    """Enhanced loader with semantic chunking by markdown headers."""
+    """Enhanced loader with semantic chunking by markdown headers and DOI extraction."""
     
     def __init__(
         self, 
         file_path: str, 
         save_markdown: bool = True,
-        extract_metadata: bool = True
+        extract_metadata: bool = True,
+        extract_doi: bool = True,
+        crossref_email: Optional[str] = None
     ) -> None:
         self.file_path = Path(file_path)
         self.save_markdown = save_markdown
         self.extract_metadata = extract_metadata
+        self.extract_doi = extract_doi
         
         # Create document ID from file hash
         self.document_id = self._create_document_id()
+        
+        # Setup DOI extraction
+        if extract_doi:
+            self.doi_extractor = DOIExtractor()
+            self.crossref_client = CrossrefClient(email=crossref_email)
+            logger.info("DOI extraction enabled")
+        else:
+            self.doi_extractor = None
+            self.crossref_client = None
         
         # Setup Docling converter
         self.converter = self._setup_converter()
@@ -153,8 +171,104 @@ class SemanticDocumentLoader(BaseLoader):
             "authors": authors or ["Unknown"],
         }
     
+    def _extract_enhanced_metadata(self, markdown_text: str, doc_info: Dict[str, Any]) -> Dict[str, Any]:
+        """Extract DOI and enhanced metadata from document."""
+        enhanced_metadata = doc_info.copy()
+        
+        # Initialize DOI-related fields
+        enhanced_metadata.update({
+            "doi": None,
+            "journal": None,
+            "publication_date": None,
+            "volume": None,
+            "issue": None,
+            "pages": None,
+            "publisher": None,
+            "keywords": [],
+            "abstract": None,
+            "citation_count": None,
+            "url": None,
+            "doi_extraction_method": None,
+            "crossref_metadata_retrieved": False,
+            "metadata_confidence": 0.0,
+        })
+        
+        if not self.extract_doi or not self.doi_extractor:
+            logger.info("DOI extraction disabled, using basic metadata only")
+            return enhanced_metadata
+        
+        # Step 1: Extract DOI from PDF
+        logger.info("🔍 Extracting DOI from PDF...")
+        
+        # First try extracting from original PDF
+        doi = self.doi_extractor.extract_doi_from_pdf(str(self.file_path))
+        
+        if not doi:
+            # Fallback: try extracting from markdown text
+            doi = self.doi_extractor.extract_doi_from_text(markdown_text)
+            enhanced_metadata["doi_extraction_method"] = "markdown_text"
+        else:
+            enhanced_metadata["doi_extraction_method"] = "pdf_direct"
+        
+        if doi:
+            logger.info(f"✅ DOI found: {doi}")
+            enhanced_metadata["doi"] = doi
+            enhanced_metadata["metadata_confidence"] = 0.8
+            
+            # Step 2: Get enhanced metadata from Crossref
+            if self.crossref_client:
+                logger.info("📚 Fetching metadata from Crossref API...")
+                try:
+                    crossref_metadata = self.crossref_client.get_metadata_by_doi(doi)
+                    
+                    if crossref_metadata:
+                        logger.info("✅ Crossref metadata retrieved successfully")
+                        
+                        # Update with Crossref data (prefer Crossref over extracted data)
+                        if crossref_metadata.title:
+                            enhanced_metadata["title"] = crossref_metadata.title
+                        if crossref_metadata.authors:
+                            enhanced_metadata["authors"] = crossref_metadata.authors
+                        
+                        # Add new Crossref-only fields
+                        enhanced_metadata.update({
+                            "journal": crossref_metadata.journal,
+                            "publication_date": crossref_metadata.publication_date,
+                            "volume": crossref_metadata.volume,
+                            "issue": crossref_metadata.issue,
+                            "pages": crossref_metadata.pages,
+                            "publisher": crossref_metadata.publisher,
+                            "keywords": crossref_metadata.keywords or [],
+                            "abstract": crossref_metadata.abstract,
+                            "citation_count": crossref_metadata.citation_count,
+                            "url": crossref_metadata.url,
+                            "crossref_metadata_retrieved": True,
+                            "metadata_confidence": 1.0,
+                        })
+                        
+                        # Log key metadata
+                        logger.info(f"📖 Enhanced title: {enhanced_metadata['title']}")
+                        if enhanced_metadata['journal']:
+                            logger.info(f"📰 Journal: {enhanced_metadata['journal']}")
+                        if enhanced_metadata['publication_date']:
+                            logger.info(f"📅 Publication: {enhanced_metadata['publication_date'].year}")
+                        if enhanced_metadata['citation_count']:
+                            logger.info(f"📊 Citations: {enhanced_metadata['citation_count']}")
+                    else:
+                        logger.warning("❌ No metadata found in Crossref")
+                        enhanced_metadata["metadata_confidence"] = 0.6
+                        
+                except Exception as e:
+                    logger.error(f"❌ Crossref API error: {e}")
+                    enhanced_metadata["metadata_confidence"] = 0.5
+        else:
+            logger.warning("❌ No DOI found in document")
+            enhanced_metadata["metadata_confidence"] = 0.3
+        
+        return enhanced_metadata
+    
     def _create_semantic_chunks(self, markdown_text: str, doc_info: Dict[str, Any]) -> List[LCDocument]:
-        """Create semantically-aware chunks based on markdown structure."""
+        """Create semantically-aware chunks based on markdown structure with enhanced metadata."""
         
         # First split by headers
         header_chunks = self.header_splitter.split_text(markdown_text)
@@ -185,6 +299,7 @@ class SemanticDocumentLoader(BaseLoader):
                 
                 for sub_chunk in sub_chunks:
                     chunk_metadata = {
+                        # Core metadata
                         "source_file": str(self.file_path),
                         "document_id": self.document_id,
                         "title": doc_info["title"],
@@ -194,7 +309,23 @@ class SemanticDocumentLoader(BaseLoader):
                         "section": section,
                         "subsection": subsection,
                         "headers": headers,
-                        "chunk_type": "semantic_sub_chunk"
+                        "chunk_type": "semantic_sub_chunk",
+                        
+                        # Enhanced DOI metadata
+                        "doi": doc_info.get("doi"),
+                        "journal": doc_info.get("journal"),
+                        "publication_date": doc_info.get("publication_date"),
+                        "volume": doc_info.get("volume"),
+                        "issue": doc_info.get("issue"),
+                        "pages": doc_info.get("pages"),
+                        "publisher": doc_info.get("publisher"),
+                        "keywords": doc_info.get("keywords", []),
+                        "abstract": doc_info.get("abstract"),
+                        "citation_count": doc_info.get("citation_count"),
+                        "url": doc_info.get("url"),
+                        "doi_extraction_method": doc_info.get("doi_extraction_method"),
+                        "crossref_metadata_retrieved": doc_info.get("crossref_metadata_retrieved", False),
+                        "metadata_confidence": doc_info.get("metadata_confidence", 0.0),
                     }
                     
                     all_chunks.append(LCDocument(
@@ -205,6 +336,7 @@ class SemanticDocumentLoader(BaseLoader):
             else:
                 # Keep the chunk as is
                 chunk_metadata = {
+                    # Core metadata
                     "source_file": str(self.file_path),
                     "document_id": self.document_id,
                     "title": doc_info["title"],
@@ -214,7 +346,23 @@ class SemanticDocumentLoader(BaseLoader):
                     "section": section,
                     "subsection": subsection,
                     "headers": headers,
-                    "chunk_type": "semantic_chunk"
+                    "chunk_type": "semantic_chunk",
+                    
+                    # Enhanced DOI metadata
+                    "doi": doc_info.get("doi"),
+                    "journal": doc_info.get("journal"),
+                    "publication_date": doc_info.get("publication_date"),
+                    "volume": doc_info.get("volume"),
+                    "issue": doc_info.get("issue"),
+                    "pages": doc_info.get("pages"),
+                    "publisher": doc_info.get("publisher"),
+                    "keywords": doc_info.get("keywords", []),
+                    "abstract": doc_info.get("abstract"),
+                    "citation_count": doc_info.get("citation_count"),
+                    "url": doc_info.get("url"),
+                    "doi_extraction_method": doc_info.get("doi_extraction_method"),
+                    "crossref_metadata_retrieved": doc_info.get("crossref_metadata_retrieved", False),
+                    "metadata_confidence": doc_info.get("metadata_confidence", 0.0),
                 }
                 
                 all_chunks.append(LCDocument(
@@ -230,7 +378,7 @@ class SemanticDocumentLoader(BaseLoader):
         return all_chunks
     
     def lazy_load(self) -> Iterator[LCDocument]:
-        """Load and process document with semantic chunking."""
+        """Load and process document with semantic chunking and enhanced metadata."""
         print(f"\n📚 Processing document: {self.file_path.name}")
         print(f"🔖 Document ID: {self.document_id}")
 
@@ -253,15 +401,31 @@ class SemanticDocumentLoader(BaseLoader):
                 f.write(markdown_text)
             print(f"💾 Markdown saved: {markdown_file.name}")
 
-        # Extract document metadata
-        doc_info = self._extract_document_info(markdown_text)
-        print(f"📖 Title: {doc_info['title']}")
-        print(f"✍️  Authors: {', '.join(doc_info['authors'])}")
+        # Extract basic document metadata
+        basic_doc_info = self._extract_document_info(markdown_text)
+        
+        # Extract enhanced metadata (including DOI and Crossref data)
+        enhanced_doc_info = self._extract_enhanced_metadata(markdown_text, basic_doc_info)
+        
+        print(f"📖 Title: {enhanced_doc_info['title']}")
+        print(f"✍️  Authors: {', '.join(enhanced_doc_info['authors'])}")
+        
+        # Print enhanced metadata if available
+        if enhanced_doc_info.get('doi'):
+            print(f"🔗 DOI: {enhanced_doc_info['doi']}")
+        if enhanced_doc_info.get('journal'):
+            print(f"📰 Journal: {enhanced_doc_info['journal']}")
+        if enhanced_doc_info.get('publication_date'):
+            print(f"📅 Published: {enhanced_doc_info['publication_date'].year}")
+        if enhanced_doc_info.get('citation_count'):
+            print(f"📊 Citations: {enhanced_doc_info['citation_count']}")
+        
+        print(f"🎯 Metadata Confidence: {enhanced_doc_info.get('metadata_confidence', 0.0):.1%}")
 
         # Create semantic chunks
         print("🔪 Creating semantic chunks by markdown structure...")
         chunk_start = time.time()
-        chunks = self._create_semantic_chunks(markdown_text, doc_info)
+        chunks = self._create_semantic_chunks(markdown_text, enhanced_doc_info)
         chunk_time = time.time() - chunk_start
         
         print(f"✅ Created {len(chunks)} semantic chunks in {chunk_time:.2f} seconds")

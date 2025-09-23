@@ -1,6 +1,6 @@
-# TalkToMe - Enhanced Multi-Document QA System 🚀
+# TalkToMe - Enhanced Multi-Document QA System with DOI Integration 🚀
 
-An intelligent research assistant for PDF documents with semantic chunking, comprehensive source citations, and conversational memory. Perfect for researchers, academics, and professionals working with multiple research papers.
+An intelligent research assistant for PDF documents with semantic chunking, comprehensive source citations, conversational memory, and **automatic DOI extraction with academic metadata**. Perfect for researchers, academics, and professionals working with multiple research papers.
 
 ## ✨ **What Makes This Special**
 
@@ -10,6 +10,8 @@ An intelligent research assistant for PDF documents with semantic chunking, comp
 - 💬 **Conversational Memory** - Chat naturally with follow-up questions and context retention
 - 🔍 **Duplicate Detection** - Intelligent content-based duplicate prevention
 - ⚡ **Lightning Fast** - Semantic search across all documents in milliseconds
+- 🔗 **Automatic DOI Extraction** - Detects DOIs and retrieves complete academic metadata
+- 📊 **Rich Academic Metadata** - Journal names, publication dates, citation counts, and more
 
 ## 🌟 Key Features
 
@@ -27,14 +29,26 @@ An intelligent research assistant for PDF documents with semantic chunking, comp
 ### ✅ **Comprehensive Source Citations**
 - Every answer includes **paper title and authors**
 - **Section references** (e.g., "Introduction > Methods")
+- **Journal names and publication years** from DOI metadata
+- **Citation counts** for impact assessment
 - File names and chunk locations
 - Never lose track of where information came from!
+
+### ✅ **🆕 Academic DOI Integration**
+- **Automatic DOI detection** from PDFs and text
+- **Crossref API integration** for complete metadata
+- **Journal information**: Nature, Cell, Science, etc.
+- **Publication dates** for temporal analysis
+- **Citation counts** for impact measurement  
+- **Author information** with proper attribution
+- **DOI links** for source verification
 
 ### ✅ **Enhanced Metadata**
 - Document titles and authors auto-extracted
 - Processing timestamps and statistics
 - Section hierarchy preservation
 - Unique document IDs for tracking
+- **Academic metadata**: DOI, journal, citations, publisher
 
 ## 📂 Project Structure
 
@@ -43,9 +57,11 @@ talktome/
 ├── config/
 │   └── settings.py          # Configuration settings
 ├── src/
-│   ├── document_loader.py   # Enhanced PDF processing with semantic chunking
+│   ├── document_loader.py   # Enhanced PDF processing with semantic chunking & DOI
 │   ├── database.py          # Multi-document FAISS database manager
-│   └── qa_system.py         # QA system with source citations
+│   ├── qa_system.py         # QA system with source citations
+│   ├── doi_extractor.py     # 🆕 DOI extraction from PDFs and text
+│   └── crossref_client.py   # 🆕 Crossref API integration for metadata
 ├── documents/
 │   ├── pdfs/                # Store your PDF files here
 │   └── markdown/            # Auto-generated markdown versions
