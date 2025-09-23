@@ -76,15 +76,23 @@ class DocumentQASystem:
         )
     
     def _init_gemini_llm(self):
-        """Initialize Gemini LLM."""
+        """Initialize Gemini LLM with thinking budget configuration."""
         api_key = os.getenv("GEMINI_API_KEY")
         if not api_key:
             raise ValueError("GEMINI_API_KEY environment variable is required for Gemini")
         
+        # Configure thinking budget through model kwargs
         self.llm = ChatGoogleGenerativeAI(
             model="gemini-2.5-flash",
             temperature=config.LLM_TEMPERATURE,
-            google_api_key=api_key
+            google_api_key=api_key,
+            model_kwargs={
+                "generation_config": {
+                    "thinking_config": {
+                        "thinking_budget": 1024
+                    }
+                }
+            }
         )
     
     def _create_citation_prompt(self) -> PromptTemplate:
