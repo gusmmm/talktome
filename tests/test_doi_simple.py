@@ -4,8 +4,12 @@ Simplified test for DOI extraction from existing markdown files.
 
 import logging
 from pathlib import Path
-from src.doi_extractor import DOIExtractor
-from src.crossref_client import CrossrefClient
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from doi_extractor import DOIExtractor
+from crossref_client import CrossrefClient
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

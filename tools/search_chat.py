@@ -10,12 +10,12 @@ from pathlib import Path
 from typing import List, Dict, Any
 
 # Add src to path
-sys.path.append(str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import PromptTemplate
 from langchain_core.messages import HumanMessage, AIMessage
-from src.database import DocumentDatabase
+from database import DocumentDatabase
 from config.settings import config
 
 

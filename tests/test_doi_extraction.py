@@ -4,9 +4,13 @@ Test script for enhanced DOI extraction and metadata functionality.
 
 import logging
 from pathlib import Path
-from src.document_loader import SemanticDocumentLoader
-from src.doi_extractor import DOIExtractor
-from src.crossref_client import CrossrefClient
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+
+from document_loader import SemanticDocumentLoader
+from doi_extractor import DOIExtractor
+from crossref_client import CrossrefClient
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

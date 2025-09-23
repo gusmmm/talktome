@@ -10,6 +10,7 @@ dependencies = [
     "langchain-core>=0.3.76",
     "langchain-huggingface>=0.3.1",
     "langchain-openai>=0.3.33",
+    "langchain-ollama>=0.1.0",
     "langchain-text-splitters>=0.3.11",
     # DOI extraction and academic metadata
     "crossref-commons>=0.0.7",
@@ -22,4 +23,7 @@ dependencies = [
     "dateparser>=1.2.0",
     # Document processing
     "docling>=2.9.2",
+    # Bibliography and citation management
+    "pybtex>=0.24.0",
+    "citeproc-py>=0.6.0",
 ]

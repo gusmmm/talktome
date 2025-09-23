@@ -8,9 +8,12 @@ import argparse
 from pathlib import Path
 
 # Add src to path
-sys.path.append(str(Path(__file__).parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+# Add tools to path for SearchBasedChatbot
+sys.path.insert(0, str(Path(__file__).parent))
 
-from tools.search_chat import SearchBasedChatbot
+from qa_system import DocumentQASystem
+from search_chat import SearchBasedChatbot
 
 
 def main():
